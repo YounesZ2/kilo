@@ -55,7 +55,7 @@ typedef struct erow{
   int size; //size of the buffer
   int rsize; //size of the text with special characters like tab
   char *chars; //actual data of the chars no special chars
-  char *render; //actual data but when it has \t it adds two spaces so it's bigger than render if there is special chars.
+  char *render; //actual data but when it has \t it adds two spaces so it's bigger than chars if there is special chars.
 }erow;
 
 struct editorConfig{ //CONFIGURATION IN TERMINAL SUCH AS ROWS COLS LINE VIEWER
@@ -78,6 +78,8 @@ struct editorConfig E;
 /*** prototypes***/
 
 void editorSetStatusMessage(const char *fmt, ...);
+void editorRefreshScreen();
+char *editorPrompt(char *prompt);
 
 /*** Terminal ***/
 void die(const char *s){
@@ -209,6 +211,10 @@ int getWindowSize(int *rows, int *cols){
 }
 /*** Row Operations***/
 
+
+
+
+
 int editorRowCxToRx(erow *row, int cx){
   int rx = 0;
   int j;
@@ -246,10 +252,12 @@ void editorUpdateRow(erow *row){ //Loop through text and check special character
   row->rsize = idx;
 }
 
-void editorAppendRow(char *s, size_t len){
-  E.row = realloc(E.row, sizeof(erow) * (E.numrows + 1)); //resize the whole file text data
+void editorInsertRow(int at, char *s, size_t len){
+  if(at < 0 || at > E.numrows) return;
 
-  int at = E.numrows; //at equals to the end of the file.
+  E.row = realloc(E.row, sizeof(erow) * (E.numrows + 1)); //resize the whole file text data
+  memmove(&E.row[at+1], &E.row[at], sizeof(erow) * (E.numrows - at));
+
   E.row[at].size = len; //makes the size = to the len in the parameter.
   E.row[at].chars = malloc(len + 1); //create a new text buffer here.
   memcpy(E.row[at].chars, s, len); //copy what ever was sent as an argument into the text buffer we currently created.
@@ -263,6 +271,19 @@ void editorAppendRow(char *s, size_t len){
   E.dirty++;
 }
 
+void editorFreeRow(erow *row){
+  free(row->render);
+  free(row->chars);
+}
+
+void editorDelRow(int at){
+  if(at < 0 || at >= E.numrows) return;
+  editorFreeRow(&E.row[at]);
+  memmove(&E.row[at], &E.row[at+1], sizeof(erow) * (E.numrows - at - 1));
+  E.numrows--;
+  E.dirty++;
+}
+
 void editorRowInsertChar(erow *row, int at, int c){// expand space for our new char
   if(at < 0 || at > row->size) at = row->size;//check if current pos is higher or less than size of the buffer
   row->chars = realloc(row->chars, row->size + 2); //expand new size by pointing to a buffer created or resized..
@@ -273,11 +294,60 @@ void editorRowInsertChar(erow *row, int at, int c){// expand space for our new c
   E.dirty++;
 }
 
+void editorInsertNewLine(){
+  if(E.cx == 0){ //if cx was in the start it'll just add a new line
+    editorInsertRow(E.cy, "", 0);
+  }else{
+    erow *row = &E.row[E.cy]; //let row be the current y position.
+    editorInsertRow(E.cy + 1, &row->chars[E.cx], row->size-E.cx); //make E.cy+1 so we can make the second argument which is just y grab the string after cx pos with len.
+    row = &E.row[E.cy]; // make row point to the new cy pos.
+    row->size = E.cx;
+    row->chars[row->size] = '\0';
+    editorUpdateRow(row);
+  }
+  E.cy++;
+  E.cx = 0;
+}
+
+void editorRowAppendString(erow *row, char *s, ssize_t len){ //char s is string for short
+  row->chars = realloc(row->chars, row->size + len + 1);
+  memcpy(&row->chars[row->size], s, len);
+  row->size += len;
+  row->chars[row->size] = '\0';
+  editorUpdateRow(row);
+  E.dirty++;
+}
+
+void editorRowDelChar(erow *row, int at){
+  if(at < 0 || at > row->size) return;
+  memmove(&row->chars[at], &row->chars[at+1], row->size-at);
+  row->size--;
+  editorUpdateRow(row);
+  E.dirty++;
+}
+
 /*** editor operations ***/
+
+void editorDelChar(){ //delete characters
+  if(E.cy == E.numrows) return;
+  if(E.cx == 0 && E.cy == 0) return;
+  erow *row = &E.row[E.cy];
+  if(E.cx > 0)
+  {
+    editorRowDelChar(row, E.cx - 1); //point to the character before the current cursor so you can move the characters ahead there
+    E.cx--; //now cx locates a character before its old position.
+  }
+  else{
+    E.cx = E.row[E.cy - 1].size;
+    editorRowAppendString(&E.row[E.cy - 1], row->chars, row->size);
+    editorDelRow(E.cy);
+    E.cy--;
+  }
+}
 
 void editorInsertChar(int c){
   if(E.cy == E.numrows){
-    editorAppendRow("", 0);
+    editorInsertRow(E.numrows, "", 0);
   }
   editorRowInsertChar(&E.row[E.cy], E.cx, c);
   E.cx++;
@@ -319,7 +389,7 @@ void editorOpen(char *filename){
   while((linelen = getline(&line, &linecap, fp)) != -1){
     while(linelen > 0 && (line[linelen-1] == '\n' || line[linelen-1] == '\r')) //remove special characters like \r and \n from the line
       linelen--; // one line less if there is \r or \n
-    editorAppendRow(line, linelen);
+    editorInsertRow(E.numrows, line, linelen);
   }
   free(line);
   fclose(fp);
@@ -327,7 +397,14 @@ void editorOpen(char *filename){
 }
 
 void editorSave(){
-  if(E.filename == NULL) return;
+  if(E.filename == NULL){
+    E.filename = editorPrompt("Save as: %s (ESC to cancel)");
+    if(E.filename == NULL){
+      editorSetStatusMessage("Save aborted");
+      return;
+    }
+  }
+
 
   int len;
   char *buf = editorRowsToString(&len);
@@ -346,6 +423,28 @@ void editorSave(){
     editorSetStatusMessage("Can't save I/O error: %s", strerror(errno));
   }
 }
+
+
+void editorFind(){
+    char *query = editorPrompt("Search: %s (ESC to cancel)");
+    if(query == NULL){
+      editorSetStatusMessage("Search aborted");
+      return;
+    }
+
+    for(int i = 0; i < E.numrows; i++){
+      erow *row = &E.row[i];
+      char *match = strstr(row->render, query);
+      if(match){
+        E.cy = i;
+        E.cx = match - row->render;
+        E.rowoff = E.numrows;
+        break;
+      }
+    }
+    free(query);
+}
+
 /*** Append buffer ***/
 struct abuf {
   char *b;
@@ -425,17 +524,19 @@ void editorDrawStatusBar(struct abuf *ab){ //the last line in the visible screen
   abAppend(ab, "\x1b[7m", 4);
   char status[80], rstatus[80];
   char percent[80];
-
-  int percentformula = 100*(E.cy + 1) / E.numrows;
-  if(percentformula > 100) percentformula = 100;
-  int percentlen = snprintf(percent, sizeof(percent), "%d%%", percentformula);
-
+  int percentformula = 0;
+  int percentlen = 0;
+  if(E.numrows >= 0 && E.cy >= 1){
+    percentformula = 100*(E.cy + 1) / E.numrows;
+    if(percentformula > 100) percentformula = 100;
+  }
+  percentlen = snprintf(percent, sizeof(percent), "%d%%", percentformula);
   int len = snprintf(status, sizeof(status), "%.20s - %d lines %s", E.filename ? E.filename : "[No Name]", E.numrows, E.dirty ? "(modified)" : "");
   int rlen = snprintf(rstatus, sizeof(rstatus), "%d/%d", E.cy+1, E.numrows);
   if(len > E.screencols)len = E.screencols;
   abAppend(ab, status, len);
   while (len < E.screencols){
-    if(len == E.screencols/2){
+    if(len == E.screencols/2 && percentlen > 1){
       abAppend(ab, percent, percentlen);
     }
     if(E.screencols - len - percentlen == rlen){
@@ -487,6 +588,47 @@ void editorSetStatusMessage(const char *fmt, ...){ //a variadic function with la
 }
 
 /*** input ***/
+
+char *editorPrompt(char *prompt){
+  size_t bufsize = 128;
+  char *buf = malloc(bufsize);
+
+  size_t buflen = 0;
+  buf[0] = '\0';
+
+  while(1){
+    editorSetStatusMessage(prompt, buf);
+    editorRefreshScreen();
+
+    int c = editorReadKey();
+    if(c == DEL_KEY || c == CTRL_KEY('h') ||c == BACKSPACE){
+     if(buflen != 0) buf[--buflen] = '\0';
+    }
+    else if(c == '\x1b'){
+        editorSetStatusMessage("");
+        free(buf);
+        return NULL;
+      }
+    else if(c == '\r'){
+      if(buflen != 0){
+        editorSetStatusMessage("");
+        return buf;
+      }
+    }
+    else if(!iscntrl(c) && c < 128){
+      if(buflen == bufsize - 1){
+        bufsize *= 2;
+        buf = realloc(buf, bufsize);
+      }
+      buf[buflen++] = c;
+      buf[buflen] = '\0';
+    }
+  }
+}
+
+
+
+
 void editorMoveCursor(int key) //move the cursor positions
 {
   erow *row = (E.cy >= E.numrows) ? NULL : &E.row[E.cy]; //if E.cy was greater than all the text rows than make it NULL otherwise if less than text rows make it position at the current y pos of the text.
@@ -535,7 +677,7 @@ void editorProcessKeypress(){
   int c = editorReadKey();
   switch(c){
   case '\r':
-    /* WIP/TODO */
+    editorInsertNewLine();
     break;
   case CTRL_KEY('q'):
     if(E.dirty && quit_times > 0){
@@ -550,6 +692,9 @@ void editorProcessKeypress(){
   case CTRL_KEY('s'):
     editorSave();
     break;
+  case CTRL_KEY('j'):
+    editorSearch();
+    break;
   case HOME_KEY:
     E.cx = 0;
     break;
@@ -560,7 +705,8 @@ void editorProcessKeypress(){
   case BACKSPACE:
   case CTRL_KEY('h'):
   case DEL_KEY:
-    /* WIP/TODO */
+    if(c == DEL_KEY) editorMoveCursor(ARROW_RIGHT);
+    editorDelChar();
     break;
 
   case PAGE_UP:

@@ -1,0 +1,2448 @@
+	.file	"kilo.c"
+	.text
+	.globl	clearScreenVar
+	.section	.rodata
+.LC0:
+	.string	"\033[2J"
+	.section	.data.rel.local,"aw"
+	.align 8
+	.type	clearScreenVar, @object
+	.size	clearScreenVar, 8
+clearScreenVar:
+	.quad	.LC0
+	.globl	positionVar
+	.section	.rodata
+.LC1:
+	.string	"\033[H"
+	.section	.data.rel.local
+	.align 8
+	.type	positionVar, @object
+	.size	positionVar, 8
+positionVar:
+	.quad	.LC1
+	.text
+	.globl	escapeSequences
+	.type	escapeSequences, @function
+escapeSequences:
+.LFB6:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	movq	%rdi, -8(%rbp)
+	movl	%esi, -12(%rbp)
+	movl	-12(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	-8(%rbp), %rax
+	movq	%rax, %rsi
+	movl	$1, %edi
+	call	write@PLT
+	nop
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE6:
+	.size	escapeSequences, .-escapeSequences
+	.globl	E
+	.bss
+	.align 32
+	.type	E, @object
+	.size	E, 208
+E:
+	.zero	208
+	.text
+	.globl	die
+	.type	die, @function
+die:
+.LFB7:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	movq	%rdi, -8(%rbp)
+	movq	clearScreenVar(%rip), %rax
+	movl	$4, %esi
+	movq	%rax, %rdi
+	call	escapeSequences
+	movq	positionVar(%rip), %rax
+	movl	$3, %esi
+	movq	%rax, %rdi
+	call	escapeSequences
+	movq	-8(%rbp), %rax
+	movq	%rax, %rdi
+	call	perror@PLT
+	movl	$1, %edi
+	call	exit@PLT
+	.cfi_endproc
+.LFE7:
+	.size	die, .-die
+	.section	.rodata
+.LC2:
+	.string	"tcsetattr"
+	.text
+	.globl	disableRawMode
+	.type	disableRawMode, @function
+disableRawMode:
+.LFB8:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	leaq	144+E(%rip), %rax
+	movq	%rax, %rdx
+	movl	$2, %esi
+	movl	$0, %edi
+	call	tcsetattr@PLT
+	cmpl	$-1, %eax
+	jne	.L5
+	leaq	.LC2(%rip), %rax
+	movq	%rax, %rdi
+	call	die
+.L5:
+	nop
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE8:
+	.size	disableRawMode, .-disableRawMode
+	.section	.rodata
+.LC3:
+	.string	"tcgetattr"
+	.text
+	.globl	enableRawMode
+	.type	enableRawMode, @function
+enableRawMode:
+.LFB9:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$80, %rsp
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	leaq	144+E(%rip), %rax
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	tcgetattr@PLT
+	cmpl	$-1, %eax
+	jne	.L7
+	leaq	.LC3(%rip), %rax
+	movq	%rax, %rdi
+	call	die
+.L7:
+	leaq	disableRawMode(%rip), %rax
+	movq	%rax, %rdi
+	call	atexit@PLT
+	movq	144+E(%rip), %rax
+	movq	152+E(%rip), %rdx
+	movq	%rax, -80(%rbp)
+	movq	%rdx, -72(%rbp)
+	movq	160+E(%rip), %rax
+	movq	168+E(%rip), %rdx
+	movq	%rax, -64(%rbp)
+	movq	%rdx, -56(%rbp)
+	movq	176+E(%rip), %rax
+	movq	184+E(%rip), %rdx
+	movq	%rax, -48(%rbp)
+	movq	%rdx, -40(%rbp)
+	movq	188+E(%rip), %rax
+	movq	196+E(%rip), %rdx
+	movq	%rax, -36(%rbp)
+	movq	%rdx, -28(%rbp)
+	leaq	-80(%rbp), %rax
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	tcgetattr@PLT
+	movl	-80(%rbp), %eax
+	andl	$-1315, %eax
+	movl	%eax, -80(%rbp)
+	movl	-76(%rbp), %eax
+	andl	$-2, %eax
+	movl	%eax, -76(%rbp)
+	movl	-72(%rbp), %eax
+	orl	$48, %eax
+	movl	%eax, -72(%rbp)
+	movl	-68(%rbp), %eax
+	andl	$-32780, %eax
+	movl	%eax, -68(%rbp)
+	movb	$0, -57(%rbp)
+	movb	$1, -58(%rbp)
+	leaq	-80(%rbp), %rax
+	movq	%rax, %rdx
+	movl	$2, %esi
+	movl	$0, %edi
+	call	tcsetattr@PLT
+	cmpl	$-1, %eax
+	jne	.L10
+	leaq	.LC2(%rip), %rax
+	movq	%rax, %rdi
+	call	die
+.L10:
+	nop
+	movq	-8(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L9
+	call	__stack_chk_fail@PLT
+.L9:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE9:
+	.size	enableRawMode, .-enableRawMode
+	.section	.rodata
+.LC4:
+	.string	"read"
+	.text
+	.globl	editorReadKey
+	.type	editorReadKey, @function
+editorReadKey:
+.LFB10:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$32, %rsp
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	jmp	.L12
+.L13:
+	cmpl	$-1, -16(%rbp)
+	jne	.L12
+	call	__errno_location@PLT
+	movl	(%rax), %eax
+	cmpl	$11, %eax
+	je	.L12
+	leaq	.LC4(%rip), %rax
+	movq	%rax, %rdi
+	call	die
+.L12:
+	leaq	-17(%rbp), %rax
+	movl	$1, %edx
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	read@PLT
+	movl	%eax, -16(%rbp)
+	cmpl	$1, -16(%rbp)
+	jne	.L13
+	movzbl	-17(%rbp), %eax
+	cmpb	$27, %al
+	jne	.L14
+	leaq	-11(%rbp), %rax
+	movl	$1, %edx
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	read@PLT
+	cmpq	$1, %rax
+	je	.L15
+	movl	$27, %eax
+	jmp	.L39
+.L15:
+	leaq	-11(%rbp), %rax
+	addq	$1, %rax
+	movl	$1, %edx
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	read@PLT
+	cmpq	$1, %rax
+	je	.L17
+	movl	$27, %eax
+	jmp	.L39
+.L17:
+	movzbl	-11(%rbp), %eax
+	cmpb	$91, %al
+	jne	.L18
+	movzbl	-10(%rbp), %eax
+	cmpb	$47, %al
+	jle	.L19
+	movzbl	-10(%rbp), %eax
+	cmpb	$57, %al
+	jg	.L19
+	leaq	-11(%rbp), %rax
+	addq	$2, %rax
+	movl	$1, %edx
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	read@PLT
+	cmpq	$1, %rax
+	je	.L20
+	movl	$27, %eax
+	jmp	.L39
+.L20:
+	movzbl	-9(%rbp), %eax
+	cmpb	$126, %al
+	jne	.L41
+	movzbl	-10(%rbp), %eax
+	movsbl	%al, %eax
+	cmpl	$56, %eax
+	je	.L22
+	cmpl	$56, %eax
+	jg	.L41
+	cmpl	$55, %eax
+	je	.L23
+	cmpl	$55, %eax
+	jg	.L41
+	cmpl	$54, %eax
+	je	.L24
+	cmpl	$54, %eax
+	jg	.L41
+	cmpl	$53, %eax
+	je	.L25
+	cmpl	$53, %eax
+	jg	.L41
+	cmpl	$52, %eax
+	je	.L26
+	cmpl	$52, %eax
+	jg	.L41
+	cmpl	$49, %eax
+	je	.L27
+	cmpl	$51, %eax
+	je	.L28
+	jmp	.L41
+.L27:
+	movl	$1004, %eax
+	jmp	.L39
+.L28:
+	movl	$1003, %eax
+	jmp	.L39
+.L26:
+	movl	$1005, %eax
+	jmp	.L39
+.L25:
+	movl	$1006, %eax
+	jmp	.L39
+.L24:
+	movl	$1007, %eax
+	jmp	.L39
+.L23:
+	movl	$1004, %eax
+	jmp	.L39
+.L22:
+	movl	$1005, %eax
+	jmp	.L39
+.L19:
+	movzbl	-10(%rbp), %eax
+	movsbl	%al, %eax
+	cmpl	$72, %eax
+	je	.L30
+	cmpl	$72, %eax
+	jg	.L36
+	cmpl	$70, %eax
+	je	.L31
+	cmpl	$70, %eax
+	jg	.L36
+	cmpl	$68, %eax
+	je	.L32
+	cmpl	$68, %eax
+	jg	.L36
+	cmpl	$67, %eax
+	je	.L33
+	cmpl	$67, %eax
+	jg	.L36
+	cmpl	$65, %eax
+	je	.L34
+	cmpl	$66, %eax
+	je	.L35
+	jmp	.L36
+.L34:
+	movl	$1001, %eax
+	jmp	.L39
+.L35:
+	movl	$1002, %eax
+	jmp	.L39
+.L33:
+	movl	$1000, %eax
+	jmp	.L39
+.L32:
+	movl	$999, %eax
+	jmp	.L39
+.L30:
+	movl	$1004, %eax
+	jmp	.L39
+.L31:
+	movl	$1005, %eax
+	jmp	.L39
+.L18:
+	movzbl	-11(%rbp), %eax
+	cmpb	$79, %al
+	jne	.L36
+	movzbl	-10(%rbp), %eax
+	movsbl	%al, %eax
+	cmpl	$70, %eax
+	je	.L37
+	cmpl	$72, %eax
+	jne	.L36
+	movl	$1004, %eax
+	jmp	.L39
+.L37:
+	movl	$1005, %eax
+	jmp	.L39
+.L41:
+	nop
+.L36:
+	movl	$27, %eax
+	jmp	.L39
+.L14:
+	movzbl	-17(%rbp), %eax
+	movsbl	%al, %eax
+.L39:
+	movq	-8(%rbp), %rdx
+	subq	%fs:40, %rdx
+	je	.L40
+	call	__stack_chk_fail@PLT
+.L40:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE10:
+	.size	editorReadKey, .-editorReadKey
+	.section	.rodata
+.LC5:
+	.string	"\033[6n"
+.LC6:
+	.string	"%d;%d"
+	.text
+	.globl	getCursorPosition
+	.type	getCursorPosition, @function
+getCursorPosition:
+.LFB11:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$80, %rsp
+	movq	%rdi, -72(%rbp)
+	movq	%rsi, -80(%rbp)
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	movl	$0, -52(%rbp)
+	leaq	.LC5(%rip), %rax
+	movl	$4, %edx
+	movq	%rax, %rsi
+	movl	$1, %edi
+	call	write@PLT
+	cmpq	$4, %rax
+	je	.L45
+	movl	$-1, %eax
+	jmp	.L53
+.L49:
+	leaq	-48(%rbp), %rdx
+	movl	-52(%rbp), %eax
+	addq	%rdx, %rax
+	movl	$1, %edx
+	movq	%rax, %rsi
+	movl	$0, %edi
+	call	read@PLT
+	cmpq	$1, %rax
+	je	.L46
+	movl	$-1, %eax
+	jmp	.L53
+.L46:
+	movl	-52(%rbp), %eax
+	movzbl	-48(%rbp,%rax), %eax
+	cmpb	$82, %al
+	je	.L55
+	addl	$1, -52(%rbp)
+.L45:
+	cmpl	$30, -52(%rbp)
+	jbe	.L49
+	jmp	.L48
+.L55:
+	nop
+.L48:
+	movl	-52(%rbp), %eax
+	movb	$0, -48(%rbp,%rax)
+	movzbl	-48(%rbp), %eax
+	cmpb	$27, %al
+	jne	.L50
+	movzbl	-47(%rbp), %eax
+	cmpb	$91, %al
+	je	.L51
+.L50:
+	movl	$-1, %eax
+	jmp	.L53
+.L51:
+	movq	-80(%rbp), %rdx
+	movq	-72(%rbp), %rax
+	leaq	.LC6(%rip), %rsi
+	leaq	-48(%rbp), %rcx
+	leaq	2(%rcx), %rdi
+	movq	%rdx, %rcx
+	movq	%rax, %rdx
+	movl	$0, %eax
+	call	__isoc23_sscanf@PLT
+	cmpl	$2, %eax
+	je	.L52
+	movl	$-1, %eax
+	jmp	.L53
+.L52:
+	movl	$0, %eax
+.L53:
+	movq	-8(%rbp), %rdx
+	subq	%fs:40, %rdx
+	je	.L54
+	call	__stack_chk_fail@PLT
+.L54:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE11:
+	.size	getCursorPosition, .-getCursorPosition
+	.section	.rodata
+.LC7:
+	.string	"\033[999C\033[999B"
+	.text
+	.globl	getWindowSize
+	.type	getWindowSize, @function
+getWindowSize:
+.LFB12:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$32, %rsp
+	movq	%rdi, -24(%rbp)
+	movq	%rsi, -32(%rbp)
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	leaq	-16(%rbp), %rax
+	movq	%rax, %rdx
+	movl	$21523, %esi
+	movl	$1, %edi
+	movl	$0, %eax
+	call	ioctl@PLT
+	cmpl	$-1, %eax
+	je	.L57
+	movzwl	-14(%rbp), %eax
+	testw	%ax, %ax
+	jne	.L58
+.L57:
+	leaq	.LC7(%rip), %rax
+	movl	$12, %edx
+	movq	%rax, %rsi
+	movl	$1, %edi
+	call	write@PLT
+	cmpq	$12, %rax
+	je	.L59
+	movl	$-1, %eax
+	jmp	.L61
+.L59:
+	movq	-32(%rbp), %rdx
+	movq	-24(%rbp), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	getCursorPosition
+	movl	$-1, %eax
+	jmp	.L61
+.L58:
+	movzwl	-14(%rbp), %eax
+	movzwl	%ax, %edx
+	movq	-32(%rbp), %rax
+	movl	%edx, (%rax)
+	movzwl	-16(%rbp), %eax
+	movzwl	%ax, %edx
+	movq	-24(%rbp), %rax
+	movl	%edx, (%rax)
+	movl	$0, %eax
+.L61:
+	movq	-8(%rbp), %rdx
+	subq	%fs:40, %rdx
+	je	.L62
+	call	__stack_chk_fail@PLT
+.L62:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE12:
+	.size	getWindowSize, .-getWindowSize
+	.globl	editorRowCxToRx
+	.type	editorRowCxToRx, @function
+editorRowCxToRx:
+.LFB13:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movq	%rdi, -24(%rbp)
+	movl	%esi, -28(%rbp)
+	movl	$0, -8(%rbp)
+	movl	$0, -4(%rbp)
+	jmp	.L64
+.L66:
+	movq	-24(%rbp), %rax
+	movq	8(%rax), %rdx
+	movl	-4(%rbp), %eax
+	cltq
+	addq	%rdx, %rax
+	movzbl	(%rax), %eax
+	cmpb	$9, %al
+	jne	.L65
+	movl	-8(%rbp), %edx
+	movl	%edx, %eax
+	sarl	$31, %eax
+	shrl	$29, %eax
+	addl	%eax, %edx
+	andl	$7, %edx
+	subl	%eax, %edx
+	movl	$7, %eax
+	subl	%edx, %eax
+	addl	%eax, -8(%rbp)
+.L65:
+	addl	$1, -8(%rbp)
+	addl	$1, -4(%rbp)
+.L64:
+	movl	-4(%rbp), %eax
+	cmpl	-28(%rbp), %eax
+	jl	.L66
+	movl	-8(%rbp), %eax
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE13:
+	.size	editorRowCxToRx, .-editorRowCxToRx
+	.globl	editorUpdateRow
+	.type	editorUpdateRow, @function
+editorUpdateRow:
+.LFB14:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$32, %rsp
+	movq	%rdi, -24(%rbp)
+	movl	$0, -12(%rbp)
+	movl	$0, -8(%rbp)
+	jmp	.L69
+.L71:
+	movq	-24(%rbp), %rax
+	movq	8(%rax), %rdx
+	movl	-8(%rbp), %eax
+	cltq
+	addq	%rdx, %rax
+	movzbl	(%rax), %eax
+	cmpb	$9, %al
+	jne	.L70
+	addl	$1, -12(%rbp)
+.L70:
+	addl	$1, -8(%rbp)
+.L69:
+	movq	-24(%rbp), %rax
+	movl	(%rax), %eax
+	cmpl	%eax, -8(%rbp)
+	jl	.L71
+	movq	-24(%rbp), %rax
+	movq	16(%rax), %rax
+	movq	%rax, %rdi
+	call	free@PLT
+	movq	-24(%rbp), %rax
+	movl	(%rax), %ecx
+	movl	-12(%rbp), %edx
+	movl	%edx, %eax
+	sall	$3, %eax
+	subl	%edx, %eax
+	addl	%ecx, %eax
+	addl	$1, %eax
+	cltq
+	movq	%rax, %rdi
+	call	malloc@PLT
+	movq	%rax, %rdx
+	movq	-24(%rbp), %rax
+	movq	%rdx, 16(%rax)
+	movl	$0, -4(%rbp)
+	movl	$0, -8(%rbp)
+	jmp	.L72
+.L77:
+	movq	-24(%rbp), %rax
+	movq	8(%rax), %rdx
+	movl	-8(%rbp), %eax
+	cltq
+	addq	%rdx, %rax
+	movzbl	(%rax), %eax
+	cmpb	$9, %al
+	jne	.L73
+	movq	-24(%rbp), %rax
+	movq	16(%rax), %rcx
+	movl	-4(%rbp), %eax
+	leal	1(%rax), %edx
+	movl	%edx, -4(%rbp)
+	cltq
+	addq	%rcx, %rax
+	movb	$32, (%rax)
+	jmp	.L74
+.L75:
+	movq	-24(%rbp), %rax
+	movq	16(%rax), %rcx
+	movl	-4(%rbp), %eax
+	leal	1(%rax), %edx
+	movl	%edx, -4(%rbp)
+	cltq
+	addq	%rcx, %rax
+	movb	$32, (%rax)
+.L74:
+	movl	-4(%rbp), %eax
+	andl	$7, %eax
+	testl	%eax, %eax
+	jne	.L75
+	jmp	.L76
+.L73:
+	movq	-24(%rbp), %rax
+	movq	8(%rax), %rdx
+	movl	-8(%rbp), %eax
+	cltq
+	leaq	(%rdx,%rax), %rcx
+	movq	-24(%rbp), %rax
+	movq	16(%rax), %rsi
+	movl	-4(%rbp), %eax
+	leal	1(%rax), %edx
+	movl	%edx, -4(%rbp)
+	cltq
+	leaq	(%rsi,%rax), %rdx
+	movzbl	(%rcx), %eax
+	movb	%al, (%rdx)
+.L76:
+	addl	$1, -8(%rbp)
+.L72:
+	movq	-24(%rbp), %rax
+	movl	(%rax), %eax
+	cmpl	%eax, -8(%rbp)
+	jl	.L77
+	movq	-24(%rbp), %rax
+	movq	16(%rax), %rdx
+	movl	-4(%rbp), %eax
+	cltq
+	addq	%rdx, %rax
+	movb	$0, (%rax)
+	movq	-24(%rbp), %rax
+	movl	-4(%rbp), %edx
+	movl	%edx, 4(%rax)
+	nop
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE14:
+	.size	editorUpdateRow, .-editorUpdateRow
+	.globl	editorAppendRow
+	.type	editorAppendRow, @function
+editorAppendRow:
+.LFB15:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	pushq	%rbx
+	subq	$40, %rsp
+	.cfi_offset 3, -24
+	movq	%rdi, -40(%rbp)
+	movq	%rsi, -48(%rbp)
+	movl	28+E(%rip), %eax
+	addl	$1, %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	movq	%rax, %rdx
+	movq	32+E(%rip), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	realloc@PLT
+	movq	%rax, 32+E(%rip)
+	movl	28+E(%rip), %eax
+	movl	%eax, -20(%rbp)
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	-48(%rbp), %rdx
+	movl	%edx, (%rax)
+	movq	-48(%rbp), %rax
+	leaq	1(%rax), %rcx
+	movq	32+E(%rip), %rsi
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	leaq	(%rsi,%rax), %rbx
+	movq	%rcx, %rdi
+	call	malloc@PLT
+	movq	%rax, 8(%rbx)
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	8(%rax), %rax
+	movq	-48(%rbp), %rdx
+	movq	-40(%rbp), %rcx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	memcpy@PLT
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	8(%rax), %rdx
+	movq	-48(%rbp), %rax
+	addq	%rdx, %rax
+	movb	$0, (%rax)
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	$0, 4(%rax)
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	$0, 16(%rax)
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	%rax, %rdi
+	call	editorUpdateRow
+	movl	28+E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, 28+E(%rip)
+	movl	40+E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, 40+E(%rip)
+	nop
+	movq	-8(%rbp), %rbx
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE15:
+	.size	editorAppendRow, .-editorAppendRow
+	.globl	editorRowInsertChar
+	.type	editorRowInsertChar, @function
+editorRowInsertChar:
+.LFB16:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	movq	%rdi, -8(%rbp)
+	movl	%esi, -12(%rbp)
+	movl	%edx, -16(%rbp)
+	cmpl	$0, -12(%rbp)
+	js	.L80
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	cmpl	%eax, -12(%rbp)
+	jle	.L81
+.L80:
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	movl	%eax, -12(%rbp)
+.L81:
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	addl	$2, %eax
+	movslq	%eax, %rdx
+	movq	-8(%rbp), %rax
+	movq	8(%rax), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	realloc@PLT
+	movq	-8(%rbp), %rdx
+	movq	%rax, 8(%rdx)
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	subl	-12(%rbp), %eax
+	addl	$1, %eax
+	cltq
+	movq	-8(%rbp), %rdx
+	movq	8(%rdx), %rcx
+	movl	-12(%rbp), %edx
+	movslq	%edx, %rdx
+	leaq	(%rcx,%rdx), %rsi
+	movq	-8(%rbp), %rdx
+	movq	8(%rdx), %rdx
+	movl	-12(%rbp), %ecx
+	movslq	%ecx, %rcx
+	addq	$1, %rcx
+	addq	%rdx, %rcx
+	movq	%rax, %rdx
+	movq	%rcx, %rdi
+	call	memmove@PLT
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	leal	1(%rax), %edx
+	movq	-8(%rbp), %rax
+	movl	%edx, (%rax)
+	movq	-8(%rbp), %rax
+	movq	8(%rax), %rdx
+	movl	-12(%rbp), %eax
+	cltq
+	addq	%rdx, %rax
+	movl	-16(%rbp), %edx
+	movb	%dl, (%rax)
+	movq	-8(%rbp), %rax
+	movq	%rax, %rdi
+	call	editorUpdateRow
+	movl	40+E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, 40+E(%rip)
+	nop
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE16:
+	.size	editorRowInsertChar, .-editorRowInsertChar
+	.section	.rodata
+.LC8:
+	.string	""
+	.text
+	.globl	editorInsertChar
+	.type	editorInsertChar, @function
+editorInsertChar:
+.LFB17:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	movl	%edi, -4(%rbp)
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jne	.L83
+	leaq	.LC8(%rip), %rax
+	movl	$0, %esi
+	movq	%rax, %rdi
+	call	editorAppendRow
+.L83:
+	movl	E(%rip), %ecx
+	movq	32+E(%rip), %rsi
+	movl	4+E(%rip), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	leaq	(%rsi,%rax), %rdi
+	movl	-4(%rbp), %eax
+	movl	%eax, %edx
+	movl	%ecx, %esi
+	call	editorRowInsertChar
+	movl	E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, E(%rip)
+	nop
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE17:
+	.size	editorInsertChar, .-editorInsertChar
+	.globl	editorRowsToString
+	.type	editorRowsToString, @function
+editorRowsToString:
+.LFB18:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$48, %rsp
+	movq	%rdi, -40(%rbp)
+	movl	$0, -24(%rbp)
+	movl	$0, -20(%rbp)
+	jmp	.L85
+.L86:
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	(%rax), %eax
+	addl	$1, %eax
+	addl	%eax, -24(%rbp)
+	addl	$1, -20(%rbp)
+.L85:
+	movl	28+E(%rip), %eax
+	cmpl	%eax, -20(%rbp)
+	jl	.L86
+	movq	-40(%rbp), %rax
+	movl	-24(%rbp), %edx
+	movl	%edx, (%rax)
+	movl	-24(%rbp), %eax
+	cltq
+	movq	%rax, %rdi
+	call	malloc@PLT
+	movq	%rax, -8(%rbp)
+	movq	-8(%rbp), %rax
+	movq	%rax, -16(%rbp)
+	movl	$0, -20(%rbp)
+	jmp	.L87
+.L88:
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	(%rax), %eax
+	movslq	%eax, %rsi
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	8(%rax), %rcx
+	movq	-16(%rbp), %rax
+	movq	%rsi, %rdx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	memcpy@PLT
+	movq	32+E(%rip), %rcx
+	movl	-20(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	(%rax), %eax
+	cltq
+	addq	%rax, -16(%rbp)
+	movq	-16(%rbp), %rax
+	movb	$10, (%rax)
+	addq	$1, -16(%rbp)
+	addl	$1, -20(%rbp)
+.L87:
+	movl	28+E(%rip), %eax
+	cmpl	%eax, -20(%rbp)
+	jl	.L88
+	movq	-8(%rbp), %rax
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE18:
+	.size	editorRowsToString, .-editorRowsToString
+	.section	.rodata
+.LC9:
+	.string	"r"
+.LC10:
+	.string	"fopen"
+	.text
+	.globl	editorOpen
+	.type	editorOpen, @function
+editorOpen:
+.LFB19:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$64, %rsp
+	movq	%rdi, -56(%rbp)
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	movq	48+E(%rip), %rax
+	movq	%rax, %rdi
+	call	free@PLT
+	movq	-56(%rbp), %rax
+	movq	%rax, %rdi
+	call	strdup@PLT
+	movq	%rax, 48+E(%rip)
+	leaq	.LC9(%rip), %rdx
+	movq	-56(%rbp), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	fopen@PLT
+	movq	%rax, -16(%rbp)
+	cmpq	$0, -16(%rbp)
+	jne	.L91
+	leaq	.LC10(%rip), %rax
+	movq	%rax, %rdi
+	call	die
+.L91:
+	movq	$0, -40(%rbp)
+	movq	$0, -32(%rbp)
+	jmp	.L92
+.L95:
+	subq	$1, -24(%rbp)
+.L93:
+	cmpq	$0, -24(%rbp)
+	jle	.L94
+	movq	-40(%rbp), %rax
+	movq	-24(%rbp), %rdx
+	subq	$1, %rdx
+	addq	%rdx, %rax
+	movzbl	(%rax), %eax
+	cmpb	$10, %al
+	je	.L95
+	movq	-40(%rbp), %rax
+	movq	-24(%rbp), %rdx
+	subq	$1, %rdx
+	addq	%rdx, %rax
+	movzbl	(%rax), %eax
+	cmpb	$13, %al
+	je	.L95
+.L94:
+	movq	-24(%rbp), %rdx
+	movq	-40(%rbp), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	editorAppendRow
+.L92:
+	movq	-16(%rbp), %rdx
+	leaq	-32(%rbp), %rcx
+	leaq	-40(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	getline@PLT
+	movq	%rax, -24(%rbp)
+	cmpq	$-1, -24(%rbp)
+	jne	.L93
+	movq	-40(%rbp), %rax
+	movq	%rax, %rdi
+	call	free@PLT
+	movq	-16(%rbp), %rax
+	movq	%rax, %rdi
+	call	fclose@PLT
+	movl	$0, 40+E(%rip)
+	nop
+	movq	-8(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L97
+	call	__stack_chk_fail@PLT
+.L97:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE19:
+	.size	editorOpen, .-editorOpen
+	.section	.rodata
+.LC11:
+	.string	"%d bytes written to disk"
+.LC12:
+	.string	"Can't save I/O error: %s"
+	.text
+	.globl	editorSave
+	.type	editorSave, @function
+editorSave:
+.LFB20:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$32, %rsp
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	movq	48+E(%rip), %rax
+	testq	%rax, %rax
+	je	.L105
+	leaq	-24(%rbp), %rax
+	movq	%rax, %rdi
+	call	editorRowsToString
+	movq	%rax, -16(%rbp)
+	movq	48+E(%rip), %rax
+	movl	$420, %edx
+	movl	$66, %esi
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	open@PLT
+	movl	%eax, -20(%rbp)
+	cmpl	$-1, -20(%rbp)
+	je	.L98
+	movl	-24(%rbp), %eax
+	movslq	%eax, %rdx
+	movl	-20(%rbp), %eax
+	movq	%rdx, %rsi
+	movl	%eax, %edi
+	call	ftruncate@PLT
+	cmpl	$1, %eax
+	je	.L102
+	movl	-24(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	-16(%rbp), %rcx
+	movl	-20(%rbp), %eax
+	movq	%rcx, %rsi
+	movl	%eax, %edi
+	call	write@PLT
+	movq	%rax, %rdx
+	movl	-24(%rbp), %eax
+	cltq
+	cmpq	%rax, %rdx
+	jne	.L102
+	movl	-20(%rbp), %eax
+	movl	%eax, %edi
+	call	close@PLT
+	movq	-16(%rbp), %rax
+	movq	%rax, %rdi
+	call	free@PLT
+	movl	-24(%rbp), %eax
+	leaq	.LC11(%rip), %rdx
+	movl	%eax, %esi
+	movq	%rdx, %rdi
+	movl	$0, %eax
+	call	editorSetStatusMessage
+	movl	$0, 40+E(%rip)
+	jmp	.L98
+.L102:
+	movq	-16(%rbp), %rax
+	movq	%rax, %rdi
+	call	free@PLT
+	call	__errno_location@PLT
+	movl	(%rax), %eax
+	movl	%eax, %edi
+	call	strerror@PLT
+	movq	%rax, %rdx
+	leaq	.LC12(%rip), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	editorSetStatusMessage
+	jmp	.L98
+.L105:
+	nop
+.L98:
+	movq	-8(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L104
+	call	__stack_chk_fail@PLT
+.L104:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE20:
+	.size	editorSave, .-editorSave
+	.globl	abAppend
+	.type	abAppend, @function
+abAppend:
+.LFB21:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$48, %rsp
+	movq	%rdi, -24(%rbp)
+	movq	%rsi, -32(%rbp)
+	movl	%edx, -36(%rbp)
+	movq	-24(%rbp), %rax
+	movl	8(%rax), %edx
+	movl	-36(%rbp), %eax
+	addl	%edx, %eax
+	movslq	%eax, %rdx
+	movq	-24(%rbp), %rax
+	movq	(%rax), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	realloc@PLT
+	movq	%rax, -8(%rbp)
+	cmpq	$0, -8(%rbp)
+	je	.L109
+	movl	-36(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	-24(%rbp), %rax
+	movl	8(%rax), %eax
+	movslq	%eax, %rcx
+	movq	-8(%rbp), %rax
+	addq	%rax, %rcx
+	movq	-32(%rbp), %rax
+	movq	%rax, %rsi
+	movq	%rcx, %rdi
+	call	memcpy@PLT
+	movq	-24(%rbp), %rax
+	movq	-8(%rbp), %rdx
+	movq	%rdx, (%rax)
+	movq	-24(%rbp), %rax
+	movl	8(%rax), %edx
+	movl	-36(%rbp), %eax
+	addl	%eax, %edx
+	movq	-24(%rbp), %rax
+	movl	%edx, 8(%rax)
+	jmp	.L106
+.L109:
+	nop
+.L106:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE21:
+	.size	abAppend, .-abAppend
+	.globl	abFree
+	.type	abFree, @function
+abFree:
+.LFB22:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	movq	%rdi, -8(%rbp)
+	movq	-8(%rbp), %rax
+	movq	(%rax), %rax
+	movq	%rax, %rdi
+	call	free@PLT
+	nop
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE22:
+	.size	abFree, .-abFree
+	.globl	editorScroll
+	.type	editorScroll, @function
+editorScroll:
+.LFB23:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movl	E(%rip), %eax
+	movl	%eax, 8+E(%rip)
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L112
+	movl	E(%rip), %ecx
+	movq	32+E(%rip), %rsi
+	movl	4+E(%rip), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rsi, %rax
+	movl	%ecx, %esi
+	movq	%rax, %rdi
+	call	editorRowCxToRx
+	movl	%eax, 8+E(%rip)
+.L112:
+	movl	4+E(%rip), %edx
+	movl	12+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L113
+	movl	4+E(%rip), %eax
+	movl	%eax, 12+E(%rip)
+.L113:
+	movl	4+E(%rip), %edx
+	movl	12+E(%rip), %ecx
+	movl	20+E(%rip), %eax
+	addl	%ecx, %eax
+	cmpl	%eax, %edx
+	jl	.L114
+	movl	4+E(%rip), %edx
+	movl	20+E(%rip), %eax
+	subl	%eax, %edx
+	leal	1(%rdx), %eax
+	movl	%eax, 12+E(%rip)
+.L114:
+	movl	8+E(%rip), %edx
+	movl	16+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L115
+	movl	8+E(%rip), %eax
+	movl	%eax, 16+E(%rip)
+.L115:
+	movl	8+E(%rip), %edx
+	movl	16+E(%rip), %ecx
+	movl	24+E(%rip), %eax
+	addl	%ecx, %eax
+	cmpl	%eax, %edx
+	jl	.L117
+	movl	8+E(%rip), %edx
+	movl	24+E(%rip), %eax
+	subl	%eax, %edx
+	leal	1(%rdx), %eax
+	movl	%eax, 16+E(%rip)
+.L117:
+	nop
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE23:
+	.size	editorScroll, .-editorScroll
+	.section	.rodata
+.LC13:
+	.string	"0.0.1"
+.LC14:
+	.string	"Kilo editor --version %s"
+.LC15:
+	.string	"~"
+.LC16:
+	.string	" "
+.LC17:
+	.string	"\033[K"
+.LC18:
+	.string	"\r\n"
+	.text
+	.globl	editorDrawRows
+	.type	editorDrawRows, @function
+editorDrawRows:
+.LFB24:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$144, %rsp
+	movq	%rdi, -136(%rbp)
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	movl	$0, -116(%rbp)
+	jmp	.L119
+.L130:
+	movl	12+E(%rip), %edx
+	movl	-116(%rbp), %eax
+	addl	%edx, %eax
+	movl	%eax, -100(%rbp)
+	movl	28+E(%rip), %eax
+	cmpl	%eax, -100(%rbp)
+	jl	.L120
+	movl	28+E(%rip), %eax
+	testl	%eax, %eax
+	jne	.L121
+	movl	20+E(%rip), %eax
+	movslq	%eax, %rdx
+	imulq	$1431655766, %rdx, %rdx
+	movq	%rdx, %rcx
+	shrq	$32, %rcx
+	cltd
+	movl	%ecx, %eax
+	subl	%edx, %eax
+	cmpl	%eax, -116(%rbp)
+	jne	.L121
+	leaq	.LC13(%rip), %rcx
+	leaq	.LC14(%rip), %rdx
+	leaq	-96(%rbp), %rax
+	movl	$80, %esi
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	snprintf@PLT
+	movl	%eax, -112(%rbp)
+	movl	24+E(%rip), %eax
+	cmpl	%eax, -112(%rbp)
+	jle	.L122
+	movl	24+E(%rip), %eax
+	movl	%eax, -112(%rbp)
+.L122:
+	movl	24+E(%rip), %eax
+	subl	-112(%rbp), %eax
+	movl	%eax, %edx
+	shrl	$31, %edx
+	addl	%edx, %eax
+	sarl	%eax
+	movl	%eax, -108(%rbp)
+	cmpl	$0, -108(%rbp)
+	je	.L124
+	leaq	.LC15(%rip), %rcx
+	movq	-136(%rbp), %rax
+	movl	$1, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	subl	$1, -108(%rbp)
+	jmp	.L124
+.L125:
+	leaq	.LC16(%rip), %rcx
+	movq	-136(%rbp), %rax
+	movl	$1, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+.L124:
+	movl	-108(%rbp), %eax
+	leal	-1(%rax), %edx
+	movl	%edx, -108(%rbp)
+	testl	%eax, %eax
+	jne	.L125
+	movl	-112(%rbp), %edx
+	leaq	-96(%rbp), %rcx
+	movq	-136(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	jmp	.L127
+.L121:
+	leaq	.LC15(%rip), %rcx
+	movq	-136(%rbp), %rax
+	movl	$1, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	jmp	.L127
+.L120:
+	movq	32+E(%rip), %rcx
+	movl	-100(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	4(%rax), %edx
+	movl	16+E(%rip), %eax
+	subl	%eax, %edx
+	movl	%edx, -104(%rbp)
+	cmpl	$0, -104(%rbp)
+	jns	.L128
+	movl	$0, -104(%rbp)
+.L128:
+	movl	24+E(%rip), %eax
+	cmpl	%eax, -104(%rbp)
+	jle	.L129
+	movl	24+E(%rip), %eax
+	movl	%eax, -104(%rbp)
+.L129:
+	movq	32+E(%rip), %rcx
+	movl	-100(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	16(%rax), %rdx
+	movl	16+E(%rip), %eax
+	cltq
+	leaq	(%rdx,%rax), %rcx
+	movl	-104(%rbp), %edx
+	movq	-136(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+.L127:
+	leaq	.LC17(%rip), %rcx
+	movq	-136(%rbp), %rax
+	movl	$3, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	leaq	.LC18(%rip), %rcx
+	movq	-136(%rbp), %rax
+	movl	$2, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	addl	$1, -116(%rbp)
+.L119:
+	movl	20+E(%rip), %eax
+	cmpl	%eax, -116(%rbp)
+	jl	.L130
+	nop
+	movq	-8(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L131
+	call	__stack_chk_fail@PLT
+.L131:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE24:
+	.size	editorDrawRows, .-editorDrawRows
+	.section	.rodata
+.LC19:
+	.string	"\033[7m"
+.LC20:
+	.string	"%d%%"
+.LC21:
+	.string	"(modified)"
+.LC22:
+	.string	"[No Name]"
+.LC23:
+	.string	"%.20s - %d lines %s"
+.LC24:
+	.string	"%d/%d"
+.LC25:
+	.string	"\033[m"
+	.text
+	.globl	editorDrawStatusBar
+	.type	editorDrawStatusBar, @function
+editorDrawStatusBar:
+.LFB25:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$288, %rsp
+	movq	%rdi, -280(%rbp)
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	leaq	.LC19(%rip), %rcx
+	movq	-280(%rbp), %rax
+	movl	$4, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	movl	4+E(%rip), %eax
+	addl	$1, %eax
+	imull	$100, %eax, %eax
+	movl	28+E(%rip), %edi
+	cltd
+	idivl	%edi
+	movl	%eax, -272(%rbp)
+	cmpl	$100, -272(%rbp)
+	jle	.L133
+	movl	$100, -272(%rbp)
+.L133:
+	movl	-272(%rbp), %edx
+	leaq	.LC20(%rip), %rsi
+	leaq	-96(%rbp), %rax
+	movl	%edx, %ecx
+	movq	%rsi, %rdx
+	movl	$80, %esi
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	snprintf@PLT
+	movl	%eax, -264(%rbp)
+	movl	40+E(%rip), %eax
+	testl	%eax, %eax
+	je	.L134
+	leaq	.LC21(%rip), %rdx
+	jmp	.L135
+.L134:
+	leaq	.LC8(%rip), %rdx
+.L135:
+	movl	28+E(%rip), %ecx
+	movq	48+E(%rip), %rax
+	testq	%rax, %rax
+	je	.L136
+	movq	48+E(%rip), %rax
+	jmp	.L137
+.L136:
+	leaq	.LC22(%rip), %rax
+.L137:
+	leaq	.LC23(%rip), %rsi
+	leaq	-256(%rbp), %rdi
+	movq	%rdx, %r9
+	movl	%ecx, %r8d
+	movq	%rax, %rcx
+	movq	%rsi, %rdx
+	movl	$80, %esi
+	movl	$0, %eax
+	call	snprintf@PLT
+	movl	%eax, -268(%rbp)
+	movl	28+E(%rip), %esi
+	movl	4+E(%rip), %eax
+	leal	1(%rax), %ecx
+	leaq	.LC24(%rip), %rdx
+	leaq	-176(%rbp), %rax
+	movl	%esi, %r8d
+	movl	$80, %esi
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	snprintf@PLT
+	movl	%eax, -260(%rbp)
+	movl	24+E(%rip), %eax
+	cmpl	%eax, -268(%rbp)
+	jle	.L138
+	movl	24+E(%rip), %eax
+	movl	%eax, -268(%rbp)
+.L138:
+	movl	-268(%rbp), %edx
+	leaq	-256(%rbp), %rcx
+	movq	-280(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	jmp	.L139
+.L143:
+	movl	24+E(%rip), %eax
+	movl	%eax, %edx
+	shrl	$31, %edx
+	addl	%edx, %eax
+	sarl	%eax
+	cmpl	%eax, -268(%rbp)
+	jne	.L140
+	movl	-264(%rbp), %edx
+	leaq	-96(%rbp), %rcx
+	movq	-280(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+.L140:
+	movl	24+E(%rip), %eax
+	subl	-268(%rbp), %eax
+	subl	-264(%rbp), %eax
+	cmpl	%eax, -260(%rbp)
+	jne	.L141
+	movl	-260(%rbp), %edx
+	leaq	-176(%rbp), %rcx
+	movq	-280(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	jmp	.L142
+.L141:
+	leaq	.LC16(%rip), %rcx
+	movq	-280(%rbp), %rax
+	movl	$1, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	addl	$1, -268(%rbp)
+.L139:
+	movl	24+E(%rip), %eax
+	cmpl	%eax, -268(%rbp)
+	jl	.L143
+.L142:
+	leaq	.LC25(%rip), %rcx
+	movq	-280(%rbp), %rax
+	movl	$3, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	leaq	.LC18(%rip), %rcx
+	movq	-280(%rbp), %rax
+	movl	$2, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	nop
+	movq	-8(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L144
+	call	__stack_chk_fail@PLT
+.L144:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE25:
+	.size	editorDrawStatusBar, .-editorDrawStatusBar
+	.globl	editorDrawMessageBar
+	.type	editorDrawMessageBar, @function
+editorDrawMessageBar:
+.LFB26:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$32, %rsp
+	movq	%rdi, -24(%rbp)
+	leaq	.LC17(%rip), %rcx
+	movq	-24(%rbp), %rax
+	movl	$3, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	leaq	56+E(%rip), %rax
+	movq	%rax, %rdi
+	call	strlen@PLT
+	movl	%eax, -4(%rbp)
+	movl	24+E(%rip), %eax
+	cmpl	%eax, -4(%rbp)
+	jle	.L146
+	movl	24+E(%rip), %eax
+	movl	%eax, -4(%rbp)
+.L146:
+	cmpl	$0, -4(%rbp)
+	je	.L148
+	movl	$0, %edi
+	call	time@PLT
+	movq	%rax, %rdx
+	movq	136+E(%rip), %rax
+	subq	%rax, %rdx
+	cmpq	$4, %rdx
+	jg	.L148
+	movl	-4(%rbp), %edx
+	leaq	56+E(%rip), %rcx
+	movq	-24(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+.L148:
+	nop
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE26:
+	.size	editorDrawMessageBar, .-editorDrawMessageBar
+	.section	.rodata
+.LC26:
+	.string	"\033[?25l"
+.LC27:
+	.string	"\033[%d;%dH"
+.LC28:
+	.string	"\033[?25h"
+	.text
+	.globl	editorRefreshScreen
+	.type	editorRefreshScreen, @function
+editorRefreshScreen:
+.LFB27:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$64, %rsp
+	movq	%fs:40, %rax
+	movq	%rax, -8(%rbp)
+	xorl	%eax, %eax
+	call	editorScroll
+	movq	$0, -64(%rbp)
+	movl	$0, -56(%rbp)
+	leaq	.LC26(%rip), %rcx
+	leaq	-64(%rbp), %rax
+	movl	$6, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	leaq	.LC1(%rip), %rcx
+	leaq	-64(%rbp), %rax
+	movl	$3, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	leaq	-64(%rbp), %rax
+	movq	%rax, %rdi
+	call	editorDrawRows
+	leaq	-64(%rbp), %rax
+	movq	%rax, %rdi
+	call	editorDrawStatusBar
+	leaq	-64(%rbp), %rax
+	movq	%rax, %rdi
+	call	editorDrawMessageBar
+	movl	8+E(%rip), %edx
+	movl	16+E(%rip), %eax
+	subl	%eax, %edx
+	leal	1(%rdx), %esi
+	movl	4+E(%rip), %edx
+	movl	12+E(%rip), %eax
+	subl	%eax, %edx
+	leal	1(%rdx), %ecx
+	leaq	.LC27(%rip), %rdx
+	leaq	-48(%rbp), %rax
+	movl	%esi, %r8d
+	movl	$32, %esi
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	snprintf@PLT
+	leaq	-48(%rbp), %rax
+	movq	%rax, %rdi
+	call	strlen@PLT
+	movl	%eax, %edx
+	leaq	-48(%rbp), %rcx
+	leaq	-64(%rbp), %rax
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	leaq	.LC28(%rip), %rcx
+	leaq	-64(%rbp), %rax
+	movl	$6, %edx
+	movq	%rcx, %rsi
+	movq	%rax, %rdi
+	call	abAppend
+	movl	-56(%rbp), %eax
+	movslq	%eax, %rdx
+	movq	-64(%rbp), %rax
+	movq	%rax, %rsi
+	movl	$1, %edi
+	call	write@PLT
+	leaq	-64(%rbp), %rax
+	movq	%rax, %rdi
+	call	abFree
+	nop
+	movq	-8(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L150
+	call	__stack_chk_fail@PLT
+.L150:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE27:
+	.size	editorRefreshScreen, .-editorRefreshScreen
+	.globl	editorSetStatusMessage
+	.type	editorSetStatusMessage, @function
+editorSetStatusMessage:
+.LFB28:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$224, %rsp
+	movq	%rdi, -216(%rbp)
+	movq	%rsi, -168(%rbp)
+	movq	%rdx, -160(%rbp)
+	movq	%rcx, -152(%rbp)
+	movq	%r8, -144(%rbp)
+	movq	%r9, -136(%rbp)
+	testb	%al, %al
+	je	.L152
+	movaps	%xmm0, -128(%rbp)
+	movaps	%xmm1, -112(%rbp)
+	movaps	%xmm2, -96(%rbp)
+	movaps	%xmm3, -80(%rbp)
+	movaps	%xmm4, -64(%rbp)
+	movaps	%xmm5, -48(%rbp)
+	movaps	%xmm6, -32(%rbp)
+	movaps	%xmm7, -16(%rbp)
+.L152:
+	movq	%fs:40, %rax
+	movq	%rax, -184(%rbp)
+	xorl	%eax, %eax
+	movl	$8, -208(%rbp)
+	movl	$48, -204(%rbp)
+	leaq	16(%rbp), %rax
+	movq	%rax, -200(%rbp)
+	leaq	-176(%rbp), %rax
+	movq	%rax, -192(%rbp)
+	leaq	-208(%rbp), %rdx
+	movq	-216(%rbp), %rax
+	leaq	56+E(%rip), %rdi
+	movq	%rdx, %rcx
+	movq	%rax, %rdx
+	movl	$80, %esi
+	call	vsnprintf@PLT
+	movl	$0, %edi
+	call	time@PLT
+	movq	%rax, 136+E(%rip)
+	nop
+	movq	-184(%rbp), %rax
+	subq	%fs:40, %rax
+	je	.L153
+	call	__stack_chk_fail@PLT
+.L153:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE28:
+	.size	editorSetStatusMessage, .-editorSetStatusMessage
+	.globl	editorMoveCursor
+	.type	editorMoveCursor, @function
+editorMoveCursor:
+.LFB29:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movl	%edi, -20(%rbp)
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L155
+	movq	32+E(%rip), %rcx
+	movl	4+E(%rip), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	%rax, -8(%rbp)
+	jmp	.L156
+.L155:
+	movq	$0, -8(%rbp)
+.L156:
+	cmpl	$1002, -20(%rbp)
+	je	.L157
+	cmpl	$1002, -20(%rbp)
+	jg	.L158
+	cmpl	$1001, -20(%rbp)
+	je	.L159
+	cmpl	$1001, -20(%rbp)
+	jg	.L158
+	cmpl	$999, -20(%rbp)
+	je	.L160
+	cmpl	$1000, -20(%rbp)
+	je	.L161
+	jmp	.L158
+.L160:
+	movl	E(%rip), %eax
+	testl	%eax, %eax
+	je	.L162
+	movl	E(%rip), %eax
+	subl	$1, %eax
+	movl	%eax, E(%rip)
+	jmp	.L173
+.L162:
+	movl	4+E(%rip), %eax
+	testl	%eax, %eax
+	jle	.L173
+	movl	4+E(%rip), %eax
+	subl	$1, %eax
+	movl	%eax, 4+E(%rip)
+	movq	32+E(%rip), %rcx
+	movl	4+E(%rip), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	(%rax), %eax
+	movl	%eax, E(%rip)
+	jmp	.L173
+.L161:
+	cmpq	$0, -8(%rbp)
+	je	.L164
+	movl	E(%rip), %edx
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	cmpl	%eax, %edx
+	jge	.L164
+	movl	E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, E(%rip)
+	jmp	.L174
+.L164:
+	cmpq	$0, -8(%rbp)
+	je	.L174
+	movl	E(%rip), %edx
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	cmpl	%eax, %edx
+	jne	.L174
+	movl	4+E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, 4+E(%rip)
+	movl	$0, E(%rip)
+	jmp	.L174
+.L159:
+	movl	4+E(%rip), %eax
+	testl	%eax, %eax
+	je	.L175
+	movl	4+E(%rip), %eax
+	subl	$1, %eax
+	movl	%eax, 4+E(%rip)
+	jmp	.L175
+.L157:
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L176
+	movl	4+E(%rip), %eax
+	addl	$1, %eax
+	movl	%eax, 4+E(%rip)
+	jmp	.L176
+.L173:
+	nop
+	jmp	.L158
+.L174:
+	nop
+	jmp	.L158
+.L175:
+	nop
+	jmp	.L158
+.L176:
+	nop
+.L158:
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L168
+	movq	32+E(%rip), %rcx
+	movl	4+E(%rip), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movq	%rax, -8(%rbp)
+	jmp	.L169
+.L168:
+	movq	$0, -8(%rbp)
+.L169:
+	cmpq	$0, -8(%rbp)
+	je	.L170
+	movq	-8(%rbp), %rax
+	movl	(%rax), %eax
+	movl	%eax, -12(%rbp)
+	jmp	.L171
+.L170:
+	movl	$0, -12(%rbp)
+.L171:
+	movl	E(%rip), %eax
+	cmpl	%eax, -12(%rbp)
+	jge	.L177
+	movl	-12(%rbp), %eax
+	movl	%eax, E(%rip)
+.L177:
+	nop
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE29:
+	.size	editorMoveCursor, .-editorMoveCursor
+	.section	.rodata
+	.align 8
+.LC29:
+	.string	"WARNING USER!!! File has unsaved changes. Press Ctrl-Q %d more times to quit"
+	.text
+	.globl	editorProcessKeypress
+	.type	editorProcessKeypress, @function
+editorProcessKeypress:
+.LFB30:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	call	editorReadKey
+	movl	%eax, -4(%rbp)
+	cmpl	$1007, -4(%rbp)
+	jg	.L179
+	cmpl	$1006, -4(%rbp)
+	jge	.L180
+	cmpl	$1005, -4(%rbp)
+	je	.L181
+	cmpl	$1005, -4(%rbp)
+	jg	.L179
+	cmpl	$1004, -4(%rbp)
+	je	.L182
+	cmpl	$1004, -4(%rbp)
+	jg	.L179
+	cmpl	$1003, -4(%rbp)
+	je	.L200
+	cmpl	$1003, -4(%rbp)
+	jg	.L179
+	cmpl	$1002, -4(%rbp)
+	jg	.L179
+	cmpl	$999, -4(%rbp)
+	jge	.L184
+	cmpl	$127, -4(%rbp)
+	je	.L200
+	cmpl	$127, -4(%rbp)
+	jg	.L179
+	cmpl	$27, -4(%rbp)
+	je	.L201
+	cmpl	$27, -4(%rbp)
+	jg	.L179
+	cmpl	$19, -4(%rbp)
+	je	.L186
+	cmpl	$19, -4(%rbp)
+	jg	.L179
+	cmpl	$17, -4(%rbp)
+	je	.L187
+	cmpl	$17, -4(%rbp)
+	jg	.L179
+	cmpl	$13, -4(%rbp)
+	je	.L202
+	cmpl	$13, -4(%rbp)
+	jg	.L179
+	cmpl	$8, -4(%rbp)
+	je	.L200
+	cmpl	$12, -4(%rbp)
+	je	.L201
+	jmp	.L179
+.L187:
+	movl	40+E(%rip), %eax
+	testl	%eax, %eax
+	je	.L190
+	movl	quit_times.0(%rip), %eax
+	testl	%eax, %eax
+	jle	.L190
+	movl	quit_times.0(%rip), %eax
+	leaq	.LC29(%rip), %rdx
+	movl	%eax, %esi
+	movq	%rdx, %rdi
+	movl	$0, %eax
+	call	editorSetStatusMessage
+	movl	quit_times.0(%rip), %eax
+	subl	$1, %eax
+	movl	%eax, quit_times.0(%rip)
+	jmp	.L178
+.L190:
+	movq	clearScreenVar(%rip), %rax
+	movl	$4, %esi
+	movq	%rax, %rdi
+	call	escapeSequences
+	movq	positionVar(%rip), %rax
+	movl	$3, %esi
+	movq	%rax, %rdi
+	call	escapeSequences
+	movl	$0, %edi
+	call	exit@PLT
+.L186:
+	call	editorSave
+	jmp	.L189
+.L182:
+	movl	$0, E(%rip)
+	jmp	.L189
+.L181:
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jge	.L203
+	movq	32+E(%rip), %rcx
+	movl	4+E(%rip), %eax
+	movslq	%eax, %rdx
+	movq	%rdx, %rax
+	addq	%rax, %rax
+	addq	%rdx, %rax
+	salq	$3, %rax
+	addq	%rcx, %rax
+	movl	(%rax), %eax
+	movl	%eax, E(%rip)
+	jmp	.L203
+.L180:
+	cmpl	$1006, -4(%rbp)
+	jne	.L193
+	movl	12+E(%rip), %eax
+	movl	%eax, 4+E(%rip)
+	jmp	.L194
+.L193:
+	cmpl	$1007, -4(%rbp)
+	jne	.L194
+	movl	12+E(%rip), %edx
+	movl	20+E(%rip), %eax
+	addl	%edx, %eax
+	addl	$1, %eax
+	movl	%eax, 4+E(%rip)
+.L194:
+	movl	4+E(%rip), %edx
+	movl	28+E(%rip), %eax
+	cmpl	%eax, %edx
+	jle	.L195
+	movl	28+E(%rip), %eax
+	movl	%eax, 4+E(%rip)
+.L195:
+	movl	20+E(%rip), %eax
+	movl	%eax, -8(%rbp)
+	jmp	.L196
+.L199:
+	cmpl	$1006, -4(%rbp)
+	jne	.L197
+	movl	$1001, %eax
+	jmp	.L198
+.L197:
+	movl	$1002, %eax
+.L198:
+	movl	%eax, %edi
+	call	editorMoveCursor
+.L196:
+	movl	-8(%rbp), %eax
+	leal	-1(%rax), %edx
+	movl	%edx, -8(%rbp)
+	testl	%eax, %eax
+	jne	.L199
+	jmp	.L189
+.L184:
+	movl	-4(%rbp), %eax
+	movl	%eax, %edi
+	call	editorMoveCursor
+	jmp	.L189
+.L179:
+	movl	-4(%rbp), %eax
+	movl	%eax, %edi
+	call	editorInsertChar
+	jmp	.L189
+.L200:
+	nop
+	jmp	.L189
+.L201:
+	nop
+	jmp	.L189
+.L202:
+	nop
+	jmp	.L189
+.L203:
+	nop
+.L189:
+	movl	$3, quit_times.0(%rip)
+.L178:
+	leave
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE30:
+	.size	editorProcessKeypress, .-editorProcessKeypress
+	.section	.rodata
+.LC30:
+	.string	"getWindowSize"
+	.text
+	.globl	initEditor
+	.type	initEditor, @function
+initEditor:
+.LFB31:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	movl	$0, E(%rip)
+	movl	$0, 4+E(%rip)
+	movl	$0, 8+E(%rip)
+	movl	$0, 12+E(%rip)
+	movl	$0, 16+E(%rip)
+	movl	$0, 28+E(%rip)
+	movq	$0, 32+E(%rip)
+	movl	$0, 40+E(%rip)
+	movq	$0, 48+E(%rip)
+	movb	$0, 56+E(%rip)
+	movq	$0, 136+E(%rip)
+	leaq	24+E(%rip), %rdx
+	leaq	20+E(%rip), %rax
+	movq	%rdx, %rsi
+	movq	%rax, %rdi
+	call	getWindowSize
+	cmpl	$-1, %eax
+	jne	.L205
+	leaq	.LC30(%rip), %rax
+	movq	%rax, %rdi
+	call	die
+.L205:
+	movl	20+E(%rip), %eax
+	subl	$2, %eax
+	movl	%eax, 20+E(%rip)
+	nop
+	popq	%rbp
+	.cfi_def_cfa 7, 8
+	ret
+	.cfi_endproc
+.LFE31:
+	.size	initEditor, .-initEditor
+	.section	.rodata
+	.align 8
+.LC31:
+	.string	"HELP: Ctrl-S = save | Ctrl-Q = quit"
+	.text
+	.globl	main
+	.type	main, @function
+main:
+.LFB32:
+	.cfi_startproc
+	pushq	%rbp
+	.cfi_def_cfa_offset 16
+	.cfi_offset 6, -16
+	movq	%rsp, %rbp
+	.cfi_def_cfa_register 6
+	subq	$16, %rsp
+	movl	%edi, -4(%rbp)
+	movq	%rsi, -16(%rbp)
+	call	enableRawMode
+	call	initEditor
+	cmpl	$1, -4(%rbp)
+	jle	.L207
+	movq	-16(%rbp), %rax
+	addq	$8, %rax
+	movq	(%rax), %rax
+	movq	%rax, %rdi
+	call	editorOpen
+.L207:
+	leaq	.LC31(%rip), %rax
+	movq	%rax, %rdi
+	movl	$0, %eax
+	call	editorSetStatusMessage
+.L208:
+	call	editorRefreshScreen
+	call	editorProcessKeypress
+	jmp	.L208
+	.cfi_endproc
+.LFE32:
+	.size	main, .-main
+	.data
+	.align 4
+	.type	quit_times.0, @object
+	.size	quit_times.0, 4
+quit_times.0:
+	.long	3
+	.ident	"GCC: (GNU) 16.1.1 20260728"
+	.section	.note.GNU-stack,"",@progbits
