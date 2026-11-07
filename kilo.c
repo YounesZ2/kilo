@@ -17,7 +17,7 @@
 #include <termios.h>
 
 /*** Define ***/
-#define KILO_VERSION "0.0.1" //version 0.0.1 baby!!!
+#define KILO_VERSION "0.0.3" //version 0.0.3 baby!!!
 #define KILO_TAB_STOP 8
 #define KILO_QUIT_TIMES 3
 
@@ -37,6 +37,13 @@ enum editorKey{
   PAGE_UP,
   PAGE_DOWN
 };
+enum editorHighLight{
+  HL_NORMAL = 0,
+  HL_NUMBER,
+  HL_MATCH
+};
+
+#define HL_HIGHLIGHT_NUMBERS (1<<0)
 
 
 /*** Global Variables ***/
@@ -51,11 +58,19 @@ void escapeSequences(const char *s, int bytes){ //A short cut function that lets
 
 
 /*** Data ***/
+
+struct editorSyntax{
+  char *filetype;
+  char **filematch;
+  int flags;
+};
+
 typedef struct erow{
   int size; //size of the buffer
   int rsize; //size of the text with special characters like tab
   char *chars; //actual data of the chars no special chars
-  char *render; //actual data but when it has \t it adds two spaces so it's bigger than chars if there is special chars.
+  char *render; //actual data but when it has \t it adds two spaces so it's bigger than chars if there is special char.
+  unsigned char *hl;
 }erow;
 
 struct editorConfig{ //CONFIGURATION IN TERMINAL SUCH AS ROWS COLS LINE VIEWER
@@ -71,15 +86,31 @@ struct editorConfig{ //CONFIGURATION IN TERMINAL SUCH AS ROWS COLS LINE VIEWER
   char *filename; //file name (pretty obvious)
   char statusmsg[80]; //status message for our message in the bar.
   time_t statusmsg_time; //how much time it appears for.
+  struct editorSyntax *syntax;
   struct termios orig_termios;
 };
 struct editorConfig E;
+
+
+/*** filetypes ***/
+
+char *C_HL_extensions[] = {".c", ".h", ".cpp", NULL};
+
+struct editorSyntax HLDB[] = {
+  {
+  "c",
+  C_HL_extensions,
+  HL_HIGHLIGHT_NUMBERS
+  },
+};
+
+#define HLDB_ENTRIES (sizeof(HLDB)/sizeof(HLDB[0])
 
 /*** prototypes***/
 
 void editorSetStatusMessage(const char *fmt, ...);
 void editorRefreshScreen();
-char *editorPrompt(char *prompt);
+char *editorPrompt(char *prompt, void (*callback)(char *, int));
 
 /*** Terminal ***/
 void die(const char *s){
@@ -209,11 +240,48 @@ int getWindowSize(int *rows, int *cols){
     return 0;
   }
 }
+
+/***Syntax Highlighting ***/
+
+int is_separator(int c){
+  return isspace(c) || c == '\0' || strchr(",.()+-/*=~%<>[];", c) != NULL;
+}
+
+void editorUpdateSyntax(erow *row){
+  row->hl = realloc(row->hl, row->rsize);
+  memset(row->hl, HL_NORMAL, row->rsize);
+  if(E.syntax == NULL){
+    return;W
+  }
+  int prev_sep = 1;
+
+  int i = 0;
+  while(i < row->rsize)
+    {
+      char c = row->render[i];
+      unsigned char prev_hl = (i > 0) ? row->hl[i-1] : HL_NUMBER;
+      if(E.syntax->flags && HL_HIGHLIGHT_NUMBERS){
+        if((isdigit(c) && (prev_sep || prev_hl == HL_NUMBER)) || (c =='.' && prev_hl == HL_NUMBER)){
+          row->hl[i] = HL_NUMBER;
+          i++;
+          prev_sep = 0;
+          continue;
+        }
+      }
+      prev_sep = is_separator(c);
+      i++;
+    }
+}
+
+int editorSyntaxToColor(int hl){
+  switch(hl){
+    case HL_NUMBER: return 31;
+    case HL_MATCH: return 34;
+    default: return 37;
+  }
+}
+
 /*** Row Operations***/
-
-
-
-
 
 int editorRowCxToRx(erow *row, int cx){
   int rx = 0;
@@ -226,6 +294,22 @@ int editorRowCxToRx(erow *row, int cx){
   }
   return rx;
 }
+
+int editorRowRxtoCx(erow *row, int rx){
+  int cur_rx = 0;
+  int cx;
+
+  for(cx = 0; cx < row->size; cx++)
+  {
+    if(row->chars[cx] == '\t'){
+      cur_rx += (KILO_TAB_STOP - 1) - (cur_rx % KILO_TAB_STOP);
+    }
+    cur_rx++;
+    if(cur_rx > rx) return cx;
+  }
+  return cx;
+}
+
 
 void editorUpdateRow(erow *row){ //Loop through text and check special characters like tabs, back space, and so on.
 
@@ -250,6 +334,8 @@ void editorUpdateRow(erow *row){ //Loop through text and check special character
   }
   row->render[idx] = '\0';
   row->rsize = idx;
+
+  editorUpdateSyntax(row);
 }
 
 void editorInsertRow(int at, char *s, size_t len){
@@ -265,6 +351,7 @@ void editorInsertRow(int at, char *s, size_t len){
 
   E.row[at].rsize = 0; //rsize 0 currently, later on about to record special chars like \t
   E.row[at].render = NULL;// initialize to null (NULL pointer)
+  E.row[at].hl = NULL;
   editorUpdateRow(&E.row[at]); //send it to the row updater so special chars like tabs can be accounted for.
 
   E.numrows++; //increment the number of rows;
@@ -274,6 +361,7 @@ void editorInsertRow(int at, char *s, size_t len){
 void editorFreeRow(erow *row){
   free(row->render);
   free(row->chars);
+  free(row->hl);
 }
 
 void editorDelRow(int at){
@@ -398,7 +486,7 @@ void editorOpen(char *filename){
 
 void editorSave(){
   if(E.filename == NULL){
-    E.filename = editorPrompt("Save as: %s (ESC to cancel)");
+    E.filename = editorPrompt("Save as: %s (ESC to cancel)", NULL);
     if(E.filename == NULL){
       editorSetStatusMessage("Save aborted");
       return;
@@ -424,25 +512,81 @@ void editorSave(){
   }
 }
 
+/*** Find ***/
+
+void editorFindCallBack(char *query, int key)
+{
+  static int last_match = -1;
+  static int direction = 1;
+
+  static int saved_hl_line;
+  static char *saved_hl = NULL;
+
+  if(saved_hl){
+    memcpy(E.row[saved_hl_line].hl, saved_hl, E.row[saved_hl_line].rsize);
+    free(saved_hl);
+    saved_hl = NULL;
+  }
+
+
+  if(key == '\r' ||key == '\x1b'){
+    last_match = -1;
+    direction = 1;
+    return;
+  }
+  else if(key == ARROW_DOWN || key == ARROW_RIGHT){
+    direction = 1;
+  }
+  else if(key == ARROW_UP || key == ARROW_LEFT){
+    direction = -1;
+  }
+  else{
+    last_match = -1;
+    direction = 1;
+  }
+
+  if(last_match == -1) direction = 1;
+  int current = last_match;
+  int i;
+  for(i = 0; i < E.numrows; i++){
+    current += direction;
+    if(current == -1) current = E.numrows - 1;
+    else if(current == E.numrows) current = 0;
+    erow *row = &E.row[current];
+    char *match = strstr(row->render, query);
+    if(match && (match - row->render) > 0){
+      last_match = current;
+      E.cy = current;
+      E.cx = editorRowRxtoCx(row, match - row->render);
+      E.rowoff = E.numrows;
+
+      saved_hl_line = current;
+      saved_hl = malloc(row->rsize);
+      memcpy(saved_hl, row->hl, row->rsize);
+
+      memset(&row->hl[match - row->render], HL_MATCH, strlen(query));
+      break;
+    }
+  }
+}
 
 void editorFind(){
-    char *query = editorPrompt("Search: %s (ESC to cancel)");
-    if(query == NULL){
-      editorSetStatusMessage("Search aborted");
-      return;
-    }
+  int saved_cx = E.cx;
+  int saved_cy = E.cy;
+  int saved_rowoff = E.rowoff;
+  int saved_coloff = E.coloff;
 
-    for(int i = 0; i < E.numrows; i++){
-      erow *row = &E.row[i];
-      char *match = strstr(row->render, query);
-      if(match){
-        E.cy = i;
-        E.cx = match - row->render;
-        E.rowoff = E.numrows;
-        break;
-      }
+
+  char *query = editorPrompt("Search: %s (ESC to cancel)", editorFindCallBack);
+    if(query){
+      free(query);
     }
-    free(query);
+    else{
+      E.cx = saved_cx;
+      E.cy = saved_cy;
+      E.rowoff = saved_rowoff;
+      E.coloff = saved_coloff;
+    }
 }
 
 /*** Append buffer ***/
@@ -513,7 +657,30 @@ void editorDrawRows(struct abuf *ab){ //helps us render the full screen one line
       int len = E.row[filerow].rsize - E.coloff; // subtract the screens columns with the size of the current text buffer. This will tell us how much text we should write in the current screen.
       if(len < 0) len = 0; // we can't let len be less than 0, so we have to make it 0 if so.
       if (len > E.screencols) len = E.screencols; // if len is greater than the screen columns then make length equal to the screen column
-      abAppend(ab, &E.row[filerow].render[E.coloff], len);
+      char *c = &E.row[filerow].render[E.coloff];
+      unsigned char *hl = &E.row[filerow].hl[E.coloff];
+      int j;
+      int current_color = -1;
+      for(j = 0; j < len; j++){
+        if(hl[j] == HL_NORMAL){
+          if(current_color != -1){
+          abAppend(ab, "\x1b[39m", 5);
+          current_color = -1;
+          }
+          abAppend(ab, &c[j], 1);
+        }
+        else{
+          int color = editorSyntaxToColor(hl[j]);
+          if(color != current_color){
+          current_color = color;
+          char buf[16];
+          int clen = snprintf(buf, sizeof(buf),"\x1b[%dm", color);
+          abAppend(ab, buf, clen);
+          }
+          abAppend(ab, &c[j], 1);
+        }
+      }
+      abAppend(ab, "\x1b[39m", 5);
     }
     abAppend(ab, "\x1b[K", 3);
     abAppend(ab, "\r\n", 2); //return carrier meaning that it should go to the next line at the start for each redraw in the current screen NOT FILE LOCATION.
@@ -532,7 +699,7 @@ void editorDrawStatusBar(struct abuf *ab){ //the last line in the visible screen
   }
   percentlen = snprintf(percent, sizeof(percent), "%d%%", percentformula);
   int len = snprintf(status, sizeof(status), "%.20s - %d lines %s", E.filename ? E.filename : "[No Name]", E.numrows, E.dirty ? "(modified)" : "");
-  int rlen = snprintf(rstatus, sizeof(rstatus), "%d/%d", E.cy+1, E.numrows);
+  int rlen = snprintf(rstatus, sizeof(rstatus), "%s |%d/%d", E.syntax? E.syntax->filetype: "no ft", E.cy+1, E.numrows);
   if(len > E.screencols)len = E.screencols;
   abAppend(ab, status, len);
   while (len < E.screencols){
@@ -589,7 +756,7 @@ void editorSetStatusMessage(const char *fmt, ...){ //a variadic function with la
 
 /*** input ***/
 
-char *editorPrompt(char *prompt){
+char *editorPrompt(char *prompt, void (*callback)(char *, int)){
   size_t bufsize = 128;
   char *buf = malloc(bufsize);
 
@@ -606,12 +773,14 @@ char *editorPrompt(char *prompt){
     }
     else if(c == '\x1b'){
         editorSetStatusMessage("");
+        if(callback) callback(buf, c);
         free(buf);
         return NULL;
       }
     else if(c == '\r'){
       if(buflen != 0){
         editorSetStatusMessage("");
+        if(callback) callback(buf, c);
         return buf;
       }
     }
@@ -623,6 +792,7 @@ char *editorPrompt(char *prompt){
       buf[buflen++] = c;
       buf[buflen] = '\0';
     }
+    if(callback) callback(buf, c);
   }
 }
 
@@ -692,8 +862,8 @@ void editorProcessKeypress(){
   case CTRL_KEY('s'):
     editorSave();
     break;
-  case CTRL_KEY('j'):
-    editorSearch();
+  case CTRL_KEY('f'):
+    editorFind();
     break;
   case HOME_KEY:
     E.cx = 0;
@@ -757,6 +927,7 @@ void initEditor(){
   E.filename = NULL;
   E.statusmsg[0] = '\0';
   E.statusmsg_time = 0;
+  E.syntax = NULL;
 
   if(getWindowSize(&E.screenrows, &E.screencols) == -1) die("getWindowSize");
   E.screenrows -= 2;
@@ -769,7 +940,7 @@ int main(int argc, char *argv[]){
   editorOpen(argv[1]);
   }
 
-  editorSetStatusMessage("HELP: Ctrl-S = save | Ctrl-Q = quit");
+  editorSetStatusMessage("HELP: Ctrl-S = save | Ctrl-Q = quit | Ctrl-F = find");
 
   while(1){
     editorRefreshScreen();
