@@ -1,0 +1,22 @@
+AddressSanitizer:DEADLYSIGNAL
+=================================================================
+==3268==ERROR: AddressSanitizer: SEGV on unknown address 0x770b433e004b (pc 0x59eeda5415c3 bp 0x7ffc82963120 sp 0x7ffc829630e0 T0)
+==3268==The signal is caused by a READ memory access.
+    #0 0x59eeda5415c3 in match_word /home/Bert/Programming/C/C Projects/kilo.c:299
+    #1 0x59eeda541c3d in editorUpdateSyntax /home/Bert/Programming/C/C Projects/kilo.c:343
+    #2 0x59eeda5428a4 in editorUpdateRow /home/Bert/Programming/C/C Projects/kilo.c:451
+    #3 0x59eeda542ba0 in editorInsertRow /home/Bert/Programming/C/C Projects/kilo.c:469
+    #4 0x59eeda543a67 in editorOpen /home/Bert/Programming/C/C Projects/kilo.c:602
+    #5 0x59eeda5462d4 in main /home/Bert/Programming/C/C Projects/kilo.c:1118
+    #6 0x7aeac4627780  (/usr/lib/libc.so.6+0x27780) (BuildId: 6961407ef2e7877eabf5ed8c5a39aea9de7194c1)
+    #7 0x7aeac46278b8 in __libc_start_main (/usr/lib/libc.so.6+0x278b8) (BuildId: 6961407ef2e7877eabf5ed8c5a39aea9de7194c1)
+    #8 0x59eeda540394 in _start (/home/Bert/Programming/C/C Projects/kilo+0x3394) (BuildId: 0eb411c278beafe44ae2f571e23a8e40d97207e4)
+
+==3268==Register values:
+rax = 0x0000770b433e004b  rbx = 0x0000771ac33e0040  rcx = 0x0000770b433e004b  rdx = 0x0000000000000000  
+rdi = 0x0000000000000003  rsi = 0x0000000000000000  rbp = 0x00007ffc82963120  rsp = 0x00007ffc829630e0  
+ r8 = 0x0000000000000004   r9 = 0x0000770b433e004c  r10 = 0x0000000000000004  r11 = 0x0000000000000004  
+r12 = 0x000076eac1ff0080  r13 = 0x00000edd583fe010  r14 = 0x00007ffc82963220  r15 = 0x000059eeda549d98  
+AddressSanitizer can not provide additional info.
+SUMMARY: AddressSanitizer: SEGV /home/Bert/Programming/C/C Projects/kilo.c:299 in match_word
+==3268==ABORTING

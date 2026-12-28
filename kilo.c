@@ -15,7 +15,7 @@
 #include <unistd.h>
 #include <time.h>
 #include <termios.h>
-
+#include <stdbool.h>
 /*** Define ***/
 #define KILO_VERSION "0.0.3" //version 0.0.3 baby!!!
 #define KILO_TAB_STOP 8
@@ -40,7 +40,16 @@ enum editorKey{
 enum editorHighLight{
   HL_NORMAL = 0,
   HL_NUMBER,
-  HL_MATCH
+  HL_MATCH,
+  HL_IF,
+  HL_ELSE,
+  HL_WHILE,
+  HL_FOR,
+  HL_INT,
+  HL_FLOAT,
+  HL_CHAR,
+  HL_COMMENT,
+  HL_STRING
 };
 
 #define HL_HIGHLIGHT_NUMBERS (1<<0)
@@ -65,12 +74,46 @@ struct editorSyntax{
   int flags;
 };
 
+typedef struct synt{
+  int *typehl;
+  char **type;
+  int *conditionalhl;
+  char **conditional;
+  int *loopshl;
+  char **loops;
+}syntax; //we're making this a struct since a struct can contain a data base of information for example since int, and float are types we can group them under one pointer to char arrays.
+
+//actual C implementation of synt
+//Types highlight
+int typehlc[3] = {HL_INT, HL_FLOAT, HL_CHAR};
+char *ctype[] = {"int", "float", "char", NULL};
+//Conditional Highlights
+int conditionhlc[2] = {HL_IF, HL_ELSE};
+char *cconditions[] = {"if", "else", NULL};
+//Loops Highlight
+int loopshlc[2] = {HL_WHILE, HL_FOR};
+char *loops[3] = {"while", "for", NULL};
+
+char *comment = "//";
+const char dquotes = '"';
+
+
+syntax cSyntax = {
+  typehlc,
+  ctype,
+  conditionhlc,
+  cconditions,
+  loopshlc,
+  loops
+};
+
 typedef struct erow{
   int size; //size of the buffer
   int rsize; //size of the text with special characters like tab
   char *chars; //actual data of the chars no special chars
   char *render; //actual data but when it has \t it adds two spaces so it's bigger than chars if there is special char.
   unsigned char *hl;
+  bool quotes;
 }erow;
 
 struct editorConfig{ //CONFIGURATION IN TERMINAL SUCH AS ROWS COLS LINE VIEWER
@@ -104,7 +147,7 @@ struct editorSyntax HLDB[] = {
   },
 };
 
-#define HLDB_ENTRIES (sizeof(HLDB)/sizeof(HLDB[0])
+#define HLDB_ENTRIES (sizeof(HLDB)/sizeof(HLDB[0]))
 
 /*** prototypes***/
 
@@ -239,28 +282,60 @@ int getWindowSize(int *rows, int *cols){
     *rows = ws.ws_row;
     return 0;
   }
+
 }
 
 /***Syntax Highlighting ***/
 
+
+
 int is_separator(int c){
-  return isspace(c) || c == '\0' || strchr(",.()+-/*=~%<>[];", c) != NULL;
+  return isspace(c) || c == '\0' || strchr(",.()+-/*=~%<>[]{};", c) != NULL;
 }
+
+
+void match_word(erow *row, int i, char *type, int hl, int len){
+  char *p = &row->render[i]; //char pointer points to the address of the character location
+  if(i > row->rsize-len || i < 0 || !row->render)
+    return;
+  int before_ok = (i==0) || is_separator(p[-1]);
+  int after_ok = (i + len == row->rsize) || is_separator(p[len]);
+
+  if(!strncmp(p, type, len)){
+    if((before_ok && after_ok)){
+      memset(&row->hl[p-row->render], hl, len);
+    }
+  }
+}
+
 
 void editorUpdateSyntax(erow *row){
   row->hl = realloc(row->hl, row->rsize);
   memset(row->hl, HL_NORMAL, row->rsize);
   if(E.syntax == NULL){
-    return;W
+    return;
+  }
+  int y = row-E.row;
+  bool instring = (y>0 && E.row[y-1].quotes);
+  row->quotes = instring;
+
+  if(row->rsize <= 0){
+    return;
   }
   int prev_sep = 1;
+
 
   int i = 0;
   while(i < row->rsize)
     {
       char c = row->render[i];
       unsigned char prev_hl = (i > 0) ? row->hl[i-1] : HL_NUMBER;
-      if(E.syntax->flags && HL_HIGHLIGHT_NUMBERS){
+      if(c == dquotes){
+        instring = !instring;
+        row->quotes = instring;
+      }
+
+      if(E.syntax->flags & HL_HIGHLIGHT_NUMBERS && instring == false){
         if((isdigit(c) && (prev_sep || prev_hl == HL_NUMBER)) || (c =='.' && prev_hl == HL_NUMBER)){
           row->hl[i] = HL_NUMBER;
           i++;
@@ -268,16 +343,70 @@ void editorUpdateSyntax(erow *row){
           continue;
         }
       }
+
+      if(instring || c == dquotes){ //put back c == dquotes later
+        row->hl[i] = HL_STRING;
+      }
+      int j = 0;
+      while(j!=3 && instring == false){
+        syntax *psyntax = &cSyntax;
+        char *ts = psyntax->type[j]; //ts meaning types
+        int len = strlen(ts);
+        int hl = psyntax->typehl[j];
+        match_word(row, i, ts, hl, len);
+        if(j !=2){
+          ts = psyntax->conditional[j];
+          len = strlen(ts);
+          hl = psyntax->conditionalhl[j];
+          match_word(row, i, ts, hl, len);
+        }
+        if(j != 2){
+          ts = psyntax->loops[j];
+          len = strlen(ts);
+          hl=psyntax->loopshl[j];
+          match_word(row, i, ts, hl, len);
+      }
+      j++;
       prev_sep = is_separator(c);
+      }
       i++;
     }
 }
+
 
 int editorSyntaxToColor(int hl){
   switch(hl){
     case HL_NUMBER: return 31;
     case HL_MATCH: return 34;
+    case HL_IF: return 35;
+    case HL_ELSE: return 35;
+    case HL_WHILE: return 31;
+    case HL_FOR: return 31;
+    case HL_INT: return 36;
+    case HL_FLOAT: return 33;
+    case HL_CHAR: return 34;
+    case HL_STRING: return 32;
     default: return 37;
+  }
+}
+void editorSelectSyntaxHighlight(){
+  E.syntax = NULL;
+  if(E.filename == NULL){return;}
+
+  char *ext = strrchr(E.filename, '.');
+  for(unsigned int j = 0; j < HLDB_ENTRIES; j++){
+    struct editorSyntax *s = &HLDB[j];
+    int i = 0;
+    while(s->filematch[i]){
+      int is_ext = (s->filematch[i][0] == '.');
+      if((is_ext && ext && !strcmp(ext, s->filematch[i])) || (!is_ext && strstr(E.filename, s->filematch[i])))
+        {
+          E.syntax = s;
+          return;
+        }
+        i++;
+    }
+
   }
 }
 
@@ -340,8 +469,9 @@ void editorUpdateRow(erow *row){ //Loop through text and check special character
 
 void editorInsertRow(int at, char *s, size_t len){
   if(at < 0 || at > E.numrows) return;
-
-  E.row = realloc(E.row, sizeof(erow) * (E.numrows + 1)); //resize the whole file text data
+  erow *row = realloc(E.row, sizeof(erow) * (E.numrows + 1));
+  if(row == NULL) return;
+  E.row = row; //resize the whole file text data
   memmove(&E.row[at+1], &E.row[at], sizeof(erow) * (E.numrows - at));
 
   E.row[at].size = len; //makes the size = to the len in the parameter.
@@ -373,8 +503,12 @@ void editorDelRow(int at){
 }
 
 void editorRowInsertChar(erow *row, int at, int c){// expand space for our new char
+  if(row == NULL) return;
   if(at < 0 || at > row->size) at = row->size;//check if current pos is higher or less than size of the buffer
-  row->chars = realloc(row->chars, row->size + 2); //expand new size by pointing to a buffer created or resized..
+  char *new_char = realloc(row->chars, row->size + 2); //expand new size by pointing to a buffer created or resized..
+  if(new_char == NULL) return;
+
+  row->chars = new_char;
   memmove(&row->chars[at+1], &row->chars[at],row->size-at+1); //move memory src to destination to insert char in.
   row->size++; //increment size.
   row->chars[at] = c; //current pos characer is changed to be the c character.
@@ -388,7 +522,7 @@ void editorInsertNewLine(){
   }else{
     erow *row = &E.row[E.cy]; //let row be the current y position.
     editorInsertRow(E.cy + 1, &row->chars[E.cx], row->size-E.cx); //make E.cy+1 so we can make the second argument which is just y grab the string after cx pos with len.
-    row = &E.row[E.cy]; // make row point to the new cy pos.
+    row = &E.row[E.cy]; //make row equal to the current row.
     row->size = E.cx;
     row->chars[row->size] = '\0';
     editorUpdateRow(row);
@@ -398,7 +532,9 @@ void editorInsertNewLine(){
 }
 
 void editorRowAppendString(erow *row, char *s, ssize_t len){ //char s is string for short
-  row->chars = realloc(row->chars, row->size + len + 1);
+  char *buf = realloc(row->chars, row->size + len + 1);
+  if(buf == NULL) return;
+  row->chars = buf;
   memcpy(&row->chars[row->size], s, len);
   row->size += len;
   row->chars[row->size] = '\0';
@@ -406,8 +542,10 @@ void editorRowAppendString(erow *row, char *s, ssize_t len){ //char s is string 
   E.dirty++;
 }
 
+
 void editorRowDelChar(erow *row, int at){
-  if(at < 0 || at > row->size) return;
+  if(at < 0 || at >= row->size) return;
+
   memmove(&row->chars[at], &row->chars[at+1], row->size-at);
   row->size--;
   editorUpdateRow(row);
@@ -467,9 +605,9 @@ void editorOpen(char *filename){
   free(E.filename);
   E.filename = strdup(filename);
 
+  editorSelectSyntaxHighlight();
   FILE *fp = fopen(filename, "r");
   if(!fp) die("fopen");
-
 
   char *line = NULL;
   size_t linecap = 0;
@@ -491,6 +629,7 @@ void editorSave(){
       editorSetStatusMessage("Save aborted");
       return;
     }
+    editorSelectSyntaxHighlight();
   }
 
 
@@ -514,13 +653,31 @@ void editorSave(){
 
 /*** Find ***/
 
+
+
+void MatchCode(erow *row,int *last_match, int current, char **savedline, char *match, char **saved_hl,int *saved_hl_line , char *query){
+  *last_match = current;
+  E.cy = current;
+  E.cx = editorRowRxtoCx(row, match - row->render);
+  E.rowoff = E.numrows;
+  *savedline = match;
+  *saved_hl_line = current;
+  *saved_hl = malloc(row->rsize);
+  memcpy(*saved_hl, row->hl, row->rsize);
+
+  memset(&row->hl[match - row->render], HL_MATCH, strlen(query));
+}
+
+
 void editorFindCallBack(char *query, int key)
 {
   static int last_match = -1;
   static int direction = 1;
 
+  static char *savedline = NULL;
   static int saved_hl_line;
   static char *saved_hl = NULL;
+  int lenquery = strlen(query);
 
   if(saved_hl){
     memcpy(E.row[saved_hl_line].hl, saved_hl, E.row[saved_hl_line].rsize);
@@ -532,6 +689,7 @@ void editorFindCallBack(char *query, int key)
   if(key == '\r' ||key == '\x1b'){
     last_match = -1;
     direction = 1;
+    savedline = NULL;
     return;
   }
   else if(key == ARROW_DOWN || key == ARROW_RIGHT){
@@ -543,29 +701,65 @@ void editorFindCallBack(char *query, int key)
   else{
     last_match = -1;
     direction = 1;
+    savedline = NULL;
   }
 
   if(last_match == -1) direction = 1;
   int current = last_match;
   int i;
   for(i = 0; i < E.numrows; i++){
+     if(savedline){
+      erow *row =&E.row[current];
+      char *match = NULL;
+      int pos = savedline - row->render;
+      if(direction == 1){
+        for(int j = pos+1; j<=row->rsize; j++)
+          if(!strncmp(&row->render[j], query, lenquery)){
+            match = &row->render[j];
+            break;
+          }
+      }
+      if(direction == -1){
+        for(int j = pos-1; j>=0; j--){
+          if(!strncmp(&row->render[j], query, lenquery)){
+            match = &row->render[j];
+            break;
+          }
+        }
+      }
+      if(match){
+        MatchCode(row, &last_match, current, &savedline, match, &saved_hl, &saved_hl_line, query);
+        break;
+      }
+    }
     current += direction;
     if(current == -1) current = E.numrows - 1;
     else if(current == E.numrows) current = 0;
     erow *row = &E.row[current];
-    char *match = strstr(row->render, query);
-    if(match && (match - row->render) > 0){
-      last_match = current;
-      E.cy = current;
-      E.cx = editorRowRxtoCx(row, match - row->render);
-      E.rowoff = E.numrows;
-
-      saved_hl_line = current;
-      saved_hl = malloc(row->rsize);
-      memcpy(saved_hl, row->hl, row->rsize);
-
-      memset(&row->hl[match - row->render], HL_MATCH, strlen(query));
+    char *match = NULL;
+    if(direction == 1){
+    for(int j = 0; j<=row->rsize; j++){
+      if(!strncmp(&row->render[j], query, lenquery)){
+        match = &row->render[j];
+        break;
+      }
+    }
+    }
+    if(direction == -1){
+      for(int j = row->rsize; j>=0; j--){
+        if(!strncmp(&row->render[j], query, lenquery)){
+          match = &row->render[j];
+          break;
+        }
+      }
+    }
+    if(match){
+      MatchCode(row, &last_match, current, &savedline, match, &saved_hl, &saved_hl_line, query);
       break;
+
+    }
+    else{
+      savedline = NULL;
     }
   }
 }
@@ -900,11 +1094,11 @@ void editorProcessKeypress(){
   case ARROW_RIGHT:
     editorMoveCursor(c);
     break;
-
+  case CTRL_KEY('j'):
+  case CTRL_KEY('x'):
   case CTRL_KEY('l'):
   case '\x1b':
     break;
-
   default:
     editorInsertChar(c);
     break;
